@@ -1586,14 +1586,16 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
     res.sendFile(path.join(frontendBuildPath, 'index.html'));
 });
 
-const server = app.listen(Number(PORT), '0.0.0.0', () => {
-    console.log(`Сервер запущен на 0.0.0.0:${PORT}`);
-});
+if (require.main === module) {
+    const server = app.listen(Number(PORT), '0.0.0.0', () => {
+        console.log(`Сервер запущен на 0.0.0.0:${PORT}`);
+    });
 
-server.on('error', (error) => {
-    console.error('Ошибка запуска HTTP-сервера:', error);
-    process.exit(1);
-});
+    server.on('error', (error) => {
+        console.error('Ошибка запуска HTTP-сервера:', error);
+        process.exit(1);
+    });
+}
 
 process.on('uncaughtException', (error) => {
     console.error('Необработанное исключение:', error);
@@ -1602,3 +1604,5 @@ process.on('uncaughtException', (error) => {
 process.on('unhandledRejection', (error) => {
     console.error('Необработанный reject:', error);
 });
+
+module.exports = app;

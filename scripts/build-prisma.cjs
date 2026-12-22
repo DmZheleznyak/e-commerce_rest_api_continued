@@ -12,7 +12,7 @@ fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 
 esbuild.buildSync({
-    entryPoints: [path.join(root, 'app.js')],
+    entryPoints: [path.join(root, 'scripts', 'prisma-server.mjs')],
     outfile: path.join(dist, 'index.js'),
     bundle: true,
     platform: 'node',
