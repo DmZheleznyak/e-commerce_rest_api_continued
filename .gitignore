@@ -3,3 +3,4 @@ node_modules
 .prisma-composer/
 .alchemy/
 dist/
+.prisma/
