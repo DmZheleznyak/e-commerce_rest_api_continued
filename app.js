@@ -1586,6 +1586,14 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
     res.sendFile(path.join(frontendBuildPath, 'index.html'));
 });
 
+if (process.env.RUN_DB_INIT === 'true' || process.env.NODE_ENV === 'production') {
+    try {
+        require('./db/init');
+    } catch (error) {
+        console.error('Не удалось запустить инициализацию БД:', error);
+    }
+}
+
 const server = app.listen(Number(PORT), '0.0.0.0', () => {
     console.log(`Сервер запущен на 0.0.0.0:${PORT}`);
 });
