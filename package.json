@@ -12,10 +12,18 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
+    "@prisma/composer": "0.41.3",
+    "@prisma/composer-prisma-cloud": "0.41.3",
+    "@prisma/orm-family-sql": "8.0.0-rc.28",
+    "@prisma/orm-framework": "8.0.0-rc.28",
+    "@prisma/orm-postgres": "8.0.0-rc.28",
+    "@prisma/orm-target-postgres": "8.0.0-rc.28",
+    "@prisma/orm-toolchain": "8.0.0-rc.28",
     "axios": "^1.20.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
+    "effect": "4.1.4",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
     "passport": "^0.7.0",
@@ -25,6 +33,17 @@
     "pg": "^8.22.0",
     "stripe": "^22.6.1",
     "swagger-ui-express": "^5.0.1",
+    "temporal-polyfill": "^1.0.8",
     "yamljs": "^0.3.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.20.0",
+    "prisma": "8.0.0-rc.41"
+  },
+  "overrides": {
+    "@effect/platform-bun": "4.1.4",
+    "@effect/platform-node": "4.1.4",
+    "@effect/platform-node-shared": "4.1.4",
+    "effect": "4.1.4"
   }
 }
