@@ -1,7 +1,8 @@
 import http from 'node:http';
 import app from '../app.js';
+import eCommerceRestApiService from '../service.mjs';
 
-const port = Number(process.env.PORT || 3000);
+const port = eCommerceRestApiService.port();
 const internalPort = 3001;
 
 const startServers = async () => {
