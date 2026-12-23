@@ -27,6 +27,8 @@ jobs:
         with:
           bun-version: 1.3.13
       - uses: prisma/cloud-deploy-action@v1
+        env:
+          REACT_APP_STRIPE_PUBLISHABLE_KEY: ${{ secrets.REACT_APP_STRIPE_PUBLISHABLE_KEY }}
         with:
           module: module.mjs
           build-command: npm run build
