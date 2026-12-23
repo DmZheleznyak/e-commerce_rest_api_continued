@@ -14,11 +14,6 @@ const sqlFiles = [
 const shouldInitializeDatabase = process.env.RUN_DB_INIT === 'true'
     || process.env.NODE_ENV === 'production';
 
-if (!shouldInitializeDatabase) {
-    console.log('Database initialization is disabled.');
-    process.exit(0);
-}
-
 const databaseHasUsersTable = async (client) => {
     const result = await client.query(`
         SELECT EXISTS (
@@ -31,16 +26,27 @@ const databaseHasUsersTable = async (client) => {
 };
 
 const applySqlFile = async (client, fileName) => {
-    const filePath = path.join(__dirname, fileName);
+    const sourcePath = path.join(__dirname, fileName);
+    const bundlePath = path.join(__dirname, 'db', fileName);
+    const filePath = fs.existsSync(sourcePath) ? sourcePath : bundlePath;
     await client.query(fs.readFileSync(filePath, 'utf8'));
     console.log(`Applied ${fileName}`);
 };
 
-const initializeDatabase = async () => {
+const initializeDatabase = async ({ closePool = false } = {}) => {
+    if (!shouldInitializeDatabase) {
+        console.log('Database initialization is disabled.');
+        if (closePool) await pool.end();
+        return;
+    }
+
     const client = await pool.connect();
+    let transactionStarted = false;
+    let lockAcquired = false;
 
     try {
         await client.query('SELECT pg_advisory_lock(274839)');
+        lockAcquired = true;
 
         if (await databaseHasUsersTable(client)) {
             await applySqlFile(client, 'oauth-migration.sql');
@@ -53,20 +59,28 @@ const initializeDatabase = async () => {
         }
 
         await client.query('BEGIN');
+        transactionStarted = true;
         for (const fileName of sqlFiles) {
             await applySqlFile(client, fileName);
         }
         await client.query('COMMIT');
+        transactionStarted = false;
         console.log('Database schema initialized.');
     } catch (error) {
-        await client.query('ROLLBACK');
-        console.error('Database initialization failed:', error.message);
-        process.exitCode = 1;
+        if (transactionStarted) await client.query('ROLLBACK');
+        throw error;
     } finally {
-        await client.query('SELECT pg_advisory_unlock(274839)');
+        if (lockAcquired) await client.query('SELECT pg_advisory_unlock(274839)');
         client.release();
-        await pool.end();
+        if (closePool) await pool.end();
     }
 };
 
-initializeDatabase();
+if (require.main === module) {
+    initializeDatabase({ closePool: true }).catch((error) => {
+        console.error('Database initialization failed:', error.message);
+        process.exitCode = 1;
+    });
+}
+
+module.exports = { initializeDatabase };

@@ -1,11 +1,15 @@
 import http from 'node:http';
 import app from '../app.js';
+import databaseInitializer from '../db/init.js';
 import eCommerceRestApiService from '../service.mjs';
 
 const port = eCommerceRestApiService.port();
 const internalPort = 3001;
+const { initializeDatabase } = databaseInitializer;
 
 const startServers = async () => {
+    await initializeDatabase();
+
     const appServer = app.listen(internalPort, '127.0.0.1');
     await new Promise((resolve, reject) => {
         appServer.once('listening', resolve);
