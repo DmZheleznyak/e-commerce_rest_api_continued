@@ -4,29 +4,36 @@ import app from '../app.js';
 const port = Number(process.env.PORT || 3000);
 const internalPort = 3001;
 
-app.listen(internalPort, '127.0.0.1');
-
-if (typeof globalThis.Bun !== 'undefined') {
-    globalThis.Bun.serve({
-        hostname: '0.0.0.0',
-        port,
-        async fetch(request) {
-            const url = new URL(request.url);
-            const target = `http://127.0.0.1:${internalPort}${url.pathname}${url.search}`;
-            const response = await fetch(target, {
-                method: request.method,
-                headers: request.headers,
-                body: request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.arrayBuffer(),
-                redirect: 'manual',
-            });
-            return new Response(response.body, {
-                status: response.status,
-                statusText: response.statusText,
-                headers: response.headers,
-            });
-        },
+const startServers = async () => {
+    const appServer = app.listen(internalPort, '127.0.0.1');
+    await new Promise((resolve, reject) => {
+        appServer.once('listening', resolve);
+        appServer.once('error', reject);
     });
-} else {
+
+    if (typeof globalThis.Bun !== 'undefined') {
+        globalThis.Bun.serve({
+            hostname: '0.0.0.0',
+            port,
+            async fetch(request) {
+                const url = new URL(request.url);
+                const target = `http://127.0.0.1:${internalPort}${url.pathname}${url.search}`;
+                const response = await fetch(target, {
+                    method: request.method,
+                    headers: request.headers,
+                    body: request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.arrayBuffer(),
+                    redirect: 'manual',
+                });
+                return new Response(response.body, {
+                    status: response.status,
+                    statusText: response.statusText,
+                    headers: response.headers,
+                });
+            },
+        });
+        return;
+    }
+
     const proxy = http.createServer((request, response) => {
         const target = http.request({
             hostname: '127.0.0.1',
@@ -38,8 +45,24 @@ if (typeof globalThis.Bun !== 'undefined') {
             response.writeHead(upstream.statusCode || 502, upstream.headers);
             upstream.pipe(response);
         });
-        target.on('error', () => response.writeHead(502).end());
+        target.on('error', (error) => {
+            console.error('Prisma HTTP proxy upstream error:', error);
+            if (response.headersSent) {
+                response.destroy(error);
+                return;
+            }
+            response.writeHead(502).end();
+        });
         request.pipe(target);
     });
+    proxy.on('error', (error) => {
+        console.error('Failed to start the Prisma HTTP proxy:', error);
+        process.exit(1);
+    });
     proxy.listen(port, '0.0.0.0');
-}
+};
+
+startServers().catch((error) => {
+    console.error('Failed to start Prisma HTTP servers:', error);
+    process.exit(1);
+});
